@@ -125,7 +125,7 @@
 
             <form id="handover-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
                 <!-- 產品名稱 -->
-                <div class="lg:col-span-4">
+                <div class="lg:col-span-3">
                     <label for="product-name" class="block text-sm font-medium text-slate-700 mb-1.5">
                         產品名稱 <span class="text-rose-500">*</span>
                     </label>
@@ -133,13 +133,30 @@
                         class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
                 </div>
 
-                <!-- 數量 -->
+                <!-- 產品分類 -->
                 <div class="lg:col-span-2">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="product-category" class="block text-sm font-medium text-slate-700">
+                            分類 <span class="text-rose-500">*</span>
+                        </label>
+                        <button type="button" id="manage-categories-btn" title="新增或刪除自訂分類"
+                            class="text-xs text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer hover:underline">
+                            管理分類
+                        </button>
+                    </div>
+                    <select id="product-category" required
+                        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition cursor-pointer">
+                        <!-- 分類選項由 JS 動態產生 -->
+                    </select>
+                </div>
+
+                <!-- 數量 -->
+                <div class="lg:col-span-1">
                     <label for="product-qty" class="block text-sm font-medium text-slate-700 mb-1.5">
                         數量 <span class="text-rose-500">*</span>
                     </label>
                     <input type="number" id="product-qty" required min="1" value="1"
-                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
+                        class="w-full px-2.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
                 </div>
 
                 <!-- 保管人 -->
@@ -157,7 +174,7 @@
                         交接日期 <span class="text-rose-500">*</span>
                     </label>
                     <input type="date" id="handover-date" required
-                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
+                        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
                 </div>
 
                 <!-- 新增按鈕 -->
@@ -176,25 +193,40 @@
         <!-- 區塊二：搜尋列與交接清單卡片 -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <!-- 工具列：搜尋與匯出/清空按鈕 -->
-            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
-                <!-- 搜尋輸入框 -->
-                <div class="relative flex-grow max-w-md">
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col gap-3 bg-slate-50/50">
+                <!-- 第一排：搜尋與分類篩選 -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full">
+                    <div class="relative flex-grow">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <input type="text" id="search-input" placeholder="搜尋產品名稱、分類或保管人..."
+                            class="w-full pl-10 pr-9 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                        <button id="clear-search-btn" type="button" title="清除搜尋"
+                            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
                     </div>
-                    <input type="text" id="search-input" placeholder="搜尋產品名稱或保管人..."
-                        class="w-full pl-10 pr-9 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
-                    <button id="clear-search-btn" type="button" title="清除搜尋"
-                        class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                    <!-- 分類篩選下拉選單 -->
+                    <select id="category-filter" aria-label="依分類篩選"
+                        class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition cursor-pointer shrink-0">
+                        <option value="">全部分類</option>
+                    </select>
+                    <!-- 分組顯示切換按鈕 -->
+                    <button id="toggle-group-btn" type="button" title="切換依分類分組顯示"
+                        class="px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                         </svg>
+                        <span id="toggle-group-text">依分類分組</span>
                     </button>
                 </div>
 
-                <!-- 功能按鈕群組 -->
+                <!-- 第二排：功能按鈕群組 -->
                 <div class="flex items-center gap-2 flex-wrap">
                     <!-- 隱藏的 JSON 匯入檔案選擇器 -->
                     <input type="file" id="import-json-input" accept=".json,application/json" class="hidden">
@@ -236,6 +268,7 @@
                     <thead>
                         <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             <th class="py-3.5 px-5">產品名稱</th>
+                            <th class="py-3.5 px-4 w-28">分類</th>
                             <th class="py-3.5 px-4 text-center w-24">數量</th>
                             <th class="py-3.5 px-4 w-36">保管人</th>
                             <th class="py-3.5 px-4 w-36">交接日期</th>
@@ -319,6 +352,50 @@
         </div>
     </div>
 
+    <!-- 自訂分類管理 Modal -->
+    <div id="category-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">管理產品分類</h3>
+                </div>
+                <button id="category-modal-close-btn" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 新增分類輸入列 -->
+            <form id="add-category-form" class="flex items-center gap-2 mb-4">
+                <input type="text" id="new-category-input" maxlength="20" placeholder="輸入新分類名稱，例如：耗材"
+                    class="flex-grow px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
+                <button type="submit"
+                    class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium shadow-sm transition cursor-pointer shrink-0">
+                    新增
+                </button>
+            </form>
+
+            <!-- 目前分類列表 -->
+            <p class="text-xs text-slate-500 mb-2">目前分類（刪除後，該分類下的既有項目將歸入「其他」）：</p>
+            <div id="category-manage-list" class="max-h-60 overflow-y-auto space-y-2 pr-1">
+                <!-- 分類項目由 JS 動態產生 -->
+            </div>
+
+            <div class="mt-5 flex justify-end">
+                <button id="category-modal-done-btn" type="button"
+                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition cursor-pointer">
+                    完成
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 右下角 Toast 提示訊息 -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
         <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
@@ -336,6 +413,8 @@
          * 產品交接清單應用程式核心邏輯
          */
         const STORAGE_KEY = 'product_handover_list_v1';
+        const CATEGORIES_KEY = 'product_handover_categories_v1';
+        const DEFAULT_CATEGORIES = ['電子設備', '辦公用品', '周邊配件', '工具器材', '文件資料', '其他'];
         const IDB_NAME = 'handover_fs_db';
         const IDB_STORE = 'handles';
         const IDB_KEY = 'handover_file_handle';
@@ -343,10 +422,14 @@
         // DOM 元素參照
         const form = document.getElementById('handover-form');
         const productNameInput = document.getElementById('product-name');
+        const productCategoryInput = document.getElementById('product-category');
         const productQtyInput = document.getElementById('product-qty');
         const custodianInput = document.getElementById('custodian');
         const handoverDateInput = document.getElementById('handover-date');
         const searchInput = document.getElementById('search-input');
+        const categoryFilter = document.getElementById('category-filter');
+        const toggleGroupBtn = document.getElementById('toggle-group-btn');
+        const toggleGroupText = document.getElementById('toggle-group-text');
         const clearSearchBtn = document.getElementById('clear-search-btn');
         const tbody = document.getElementById('handover-tbody');
         const emptyState = document.getElementById('empty-state');
@@ -385,6 +468,15 @@
         const modalCancelBtn = document.getElementById('modal-cancel-btn');
         const modalConfirmBtn = document.getElementById('modal-confirm-btn');
 
+        // 分類管理 Modal DOM
+        const manageCategoriesBtn = document.getElementById('manage-categories-btn');
+        const categoryModal = document.getElementById('category-modal');
+        const categoryModalCloseBtn = document.getElementById('category-modal-close-btn');
+        const categoryModalDoneBtn = document.getElementById('category-modal-done-btn');
+        const addCategoryForm = document.getElementById('add-category-form');
+        const newCategoryInput = document.getElementById('new-category-input');
+        const categoryManageList = document.getElementById('category-manage-list');
+
         // Toast 元素參照
         const toast = document.getElementById('toast');
         const toastMessage = document.getElementById('toast-message');
@@ -392,6 +484,8 @@
 
         // 應用程式狀態
         let items = [];
+        let categories = [];
+        let groupByCategory = false;
         let pendingConfirmAction = null;
         let pendingImportItems = null;
         let fileHandle = null;
@@ -689,6 +783,7 @@
                         .map(item => ({
                             id: item.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
                             name: String(item.name).trim(),
+                            category: String(item.category || '其他').trim(),
                             qty: Math.max(1, parseInt(item.qty, 10) || 1),
                             custodian: String(item.custodian || '未指定').trim(),
                             date: String(item.date || getTodayString()).trim()
@@ -723,78 +818,192 @@
         importOverwriteBtn.addEventListener('click', () => {
             if (!pendingImportItems) return;
             items = pendingImportItems;
+            // 自動將匯入資料中出現的新分類加入自訂分類清單
+            syncCategoriesFromItems(items);
             saveItems();
             renderList();
             showToast(`已覆蓋並匯入 ${pendingImportItems.length} 筆資料`);
             closeImportModal();
         });
 
+        importMergeBtn.addEventListener('click', () => {
+            if (!pendingImportItems) return;
+            items = [...pendingImportItems, ...items];
+            syncCategoriesFromItems(items);
+            saveItems();
+            renderList();
+            showToast(`已合併匯入 ${pendingImportItems.length} 筆資料`);
+            closeImportModal();
+        });
+
         /**
-         * 取得今日日期字串 (YYYY-MM-DD)
+         * 取得分類徽章對應的 Tailwind 樣式（支援自訂分類自動配色）
          */
-        function getTodayString() {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+        function getCategoryBadgeClass(category) {
+            const fixedStyles = {
+                '電子設備': 'bg-blue-50 text-blue-700 border-blue-200',
+                '辦公用品': 'bg-amber-50 text-amber-700 border-amber-200',
+                '周邊配件': 'bg-violet-50 text-violet-700 border-violet-200',
+                '工具器材': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                '文件資料': 'bg-cyan-50 text-cyan-700 border-cyan-200',
+                '其他': 'bg-slate-100 text-slate-600 border-slate-200'
+            };
+            if (fixedStyles[category]) return fixedStyles[category];
+
+            // 針對自訂分類，依名稱雜湊穩定分配顏色
+            const palette = [
+                'bg-rose-50 text-rose-700 border-rose-200',
+                'bg-indigo-50 text-indigo-700 border-indigo-200',
+                'bg-teal-50 text-teal-700 border-teal-200',
+                'bg-orange-50 text-orange-700 border-orange-200',
+                'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
+                'bg-lime-50 text-lime-700 border-lime-200'
+            ];
+            let hash = 0;
+            for (let i = 0; i < category.length; i++) {
+                hash = category.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return palette[Math.abs(hash) % palette.length];
         }
 
         /**
-         * HTML 字元跳脫，防止 XSS
+         * 載入 / 儲存自訂分類清單
          */
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        /**
-         * 顯示 Toast 提示訊息
-         */
-        function showToast(message) {
-            toastMessage.textContent = message;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            if (toastTimer) clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3000);
-        }
-
-        /**
-         * 開啟與關閉自訂確認視窗
-         */
-        function openConfirmModal(title, message, onConfirm) {
-            modalTitle.textContent = title;
-            modalMessage.textContent = message;
-            pendingConfirmAction = onConfirm;
-            confirmModal.classList.remove('hidden');
-        }
-
-        function closeConfirmModal() {
-            confirmModal.classList.add('hidden');
-            pendingConfirmAction = null;
-        }
-
-        /**
-         * 從 localStorage 載入資料
-         */
-        function loadItems() {
+        function loadCategories() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
+                const raw = localStorage.getItem(CATEGORIES_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) {
-                        items = parsed;
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        categories = parsed;
+                        if (!categories.includes('其他')) categories.push('其他');
+                        return;
                     }
                 }
-            } catch (error) {
-                console.error('載入資料失敗:', error);
-                items = [];
+            } catch (err) {
+                console.error('載入分類失敗:', err);
             }
+            categories = [...DEFAULT_CATEGORIES];
+        }
+
+        function saveCategories() {
+            try {
+                localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
+            } catch (err) {
+                console.error('儲存分類失敗:', err);
+            }
+        }
+
+        function syncCategoriesFromItems(itemList) {
+            let changed = false;
+            itemList.forEach(item => {
+                const cat = (item.category || '其他').trim();
+                if (cat && !categories.includes(cat)) {
+                    categories.splice(Math.max(0, categories.length - 1), 0, cat);
+                    changed = true;
+                }
+            });
+            if (changed) {
+                saveCategories();
+                renderCategoryOptions();
+            }
+        }
+
+        /**
+         * 更新表單與篩選器的分類下拉選單
+         */
+        function renderCategoryOptions() {
+            const currentFormVal = productCategoryInput.value;
+            const currentFilterVal = categoryFilter.value;
+
+            productCategoryInput.innerHTML = '';
+            categories.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                productCategoryInput.appendChild(opt);
+            });
+            if (categories.includes(currentFormVal)) {
+                productCategoryInput.value = currentFormVal;
+            }
+
+            categoryFilter.innerHTML = '<option value="">全部分類</option>';
+            categories.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                categoryFilter.appendChild(opt);
+            });
+            if (currentFilterVal === '' || categories.includes(currentFilterVal)) {
+                categoryFilter.value = currentFilterVal;
+            }
+        }
+
+        /**
+         * 渲染分類管理 Modal 內的列表
+         */
+        function renderCategoryManageList() {
+            categoryManageList.innerHTML = '';
+            categories.forEach(cat => {
+                const badgeClass = getCategoryBadgeClass(cat);
+                const count = items.filter(i => (i.category || '其他') === cat).length;
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${badgeClass}">
+                            ${escapeHtml(cat)}
+                        </span>
+                        <span class="text-xs text-slate-400">${count} 筆項目</span>
+                    </div>
+                    ${cat === '其他'
+                        ? '<span class="text-xs text-slate-400 px-2">預設保留</span>'
+                        : `<button type="button" data-cat="${escapeHtml(cat)}" class="delete-cat-btn text-xs text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg transition cursor-pointer">刪除</button>`
+                    }
+                `;
+                categoryManageList.appendChild(row);
+            });
+        }
+
+        /**
+         * 建立單一項目 <tr> 元素
+         */
+        function createItemRow(item) {
+            const itemCategory = item.category || '其他';
+            const badgeClass = getCategoryBadgeClass(itemCategory);
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50/80 transition-colors group';
+            tr.innerHTML = `
+                <td class="py-3.5 px-5 font-medium text-slate-900">${escapeHtml(item.name)}</td>
+                <td class="py-3.5 px-4">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${badgeClass}">
+                        ${escapeHtml(itemCategory)}
+                    </span>
+                </td>
+                <td class="py-3.5 px-4 text-center">
+                    <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                        ${escapeHtml(item.qty)}
+                    </span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-700">
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">
+                            ${escapeHtml(item.custodian.charAt(0))}
+                        </span>
+                        ${escapeHtml(item.custodian)}
+                    </span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-500 font-mono text-xs sm:text-sm">${escapeHtml(item.date)}</td>
+                <td class="py-3.5 px-5 text-right">
+                    <button type="button" data-id="${escapeHtml(item.id)}" class="delete-btn px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer inline-flex items-center gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        刪除
+                    </button>
+                </td>
+            `;
+            return tr;
         }
 
         /**
@@ -802,16 +1011,22 @@
          */
         function renderList() {
             const keyword = searchInput.value.trim().toLowerCase();
+            const selectedCategory = categoryFilter.value;
             if (keyword) {
                 clearSearchBtn.classList.remove('hidden');
             } else {
                 clearSearchBtn.classList.add('hidden');
             }
 
-            const filteredItems = items.filter(item =>
-                item.name.toLowerCase().includes(keyword) ||
-                item.custodian.toLowerCase().includes(keyword)
-            );
+            const filteredItems = items.filter(item => {
+                const itemCategory = item.category || '其他';
+                const matchesKeyword =
+                    item.name.toLowerCase().includes(keyword) ||
+                    itemCategory.toLowerCase().includes(keyword) ||
+                    item.custodian.toLowerCase().includes(keyword);
+                const matchesCategory = !selectedCategory || itemCategory === selectedCategory;
+                return matchesKeyword && matchesCategory;
+            });
 
             // 更新統計數據（顯示全部資料的總筆數與總數量）
             totalCountEl.textContent = items.length;
@@ -829,45 +1044,69 @@
                     emptyStateDesc.textContent = '請從上方表單新增您需要交接的產品';
                 } else {
                     emptyStateTitle.textContent = '找不到符合條件的項目';
-                    emptyStateDesc.textContent = `沒有包含「${searchInput.value.trim()}」的產品名稱或保管人`;
+                    emptyStateDesc.textContent = selectedCategory
+                        ? `分類「${selectedCategory}」中沒有符合目前搜尋條件的項目`
+                        : `沒有包含「${searchInput.value.trim()}」的產品名稱、分類或保管人`;
                 }
                 return;
             }
 
             emptyState.classList.add('hidden');
 
-            // 產生每一列 HTML
             const fragment = document.createDocumentFragment();
-            filteredItems.forEach(item => {
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50/80 transition-colors group';
-                tr.innerHTML = `
-                    <td class="py-3.5 px-5 font-medium text-slate-900">${escapeHtml(item.name)}</td>
-                    <td class="py-3.5 px-4 text-center">
-                        <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-                            ${escapeHtml(item.qty)}
-                        </span>
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-700">
-                        <span class="inline-flex items-center gap-1.5">
-                            <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">
-                                ${escapeHtml(item.custodian.charAt(0))}
-                            </span>
-                            ${escapeHtml(item.custodian)}
-                        </span>
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-500 font-mono text-xs sm:text-sm">${escapeHtml(item.date)}</td>
-                    <td class="py-3.5 px-5 text-right">
-                        <button type="button" data-id="${escapeHtml(item.id)}" class="delete-btn px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer inline-flex items-center gap-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                            刪除
-                        </button>
-                    </td>
-                `;
-                fragment.appendChild(tr);
-            });
+
+            if (groupByCategory) {
+                // 依分類分組顯示
+                const grouped = new Map();
+                filteredItems.forEach(item => {
+                    const cat = item.category || '其他';
+                    if (!grouped.has(cat)) grouped.set(cat, []);
+                    grouped.get(cat).push(item);
+                });
+
+                // 依照 categories 順序排列群組
+                const orderedCategories = [
+                    ...categories.filter(c => grouped.has(c)),
+                    ...[...grouped.keys()].filter(c => !categories.includes(c))
+                ];
+
+                orderedCategories.forEach(cat => {
+                    const groupItems = grouped.get(cat);
+                    const groupQty = groupItems.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+                    const badgeClass = getCategoryBadgeClass(cat);
+
+                    // 分類群組標題列
+                    const headerTr = document.createElement('tr');
+                    headerTr.className = 'bg-slate-100/80 border-t border-slate-200';
+                    headerTr.innerHTML = `
+                        <td colspan="6" class="py-2.5 px-5">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${badgeClass}">
+                                        ${escapeHtml(cat)}
+                                    </span>
+                                    <span class="text-xs font-medium text-slate-600">
+                                        共 ${groupItems.length} 筆
+                                    </span>
+                                </div>
+                                <span class="text-xs font-medium text-slate-500">
+                                    小計數量：<strong class="text-slate-700">${groupQty}</strong>
+                                </span>
+                            </div>
+                        </td>
+                    `;
+                    fragment.appendChild(headerTr);
+
+                    groupItems.forEach(item => {
+                        fragment.appendChild(createItemRow(item));
+                    });
+                });
+            } else {
+                // 一般列表顯示
+                filteredItems.forEach(item => {
+                    fragment.appendChild(createItemRow(item));
+                });
+            }
 
             tbody.appendChild(fragment);
         }
@@ -879,6 +1118,7 @@
             e.preventDefault();
 
             const name = productNameInput.value.trim();
+            const category = productCategoryInput.value || '其他';
             const qty = parseInt(productQtyInput.value, 10);
             const custodian = custodianInput.value.trim();
             const date = handoverDateInput.value;
@@ -891,6 +1131,7 @@
             const newItem = {
                 id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
                 name,
+                category,
                 qty,
                 custodian,
                 date
@@ -933,9 +1174,21 @@
         });
 
         /**
-         * 搜尋與清除搜尋
+         * 搜尋、分類篩選與清除搜尋
          */
         searchInput.addEventListener('input', renderList);
+        categoryFilter.addEventListener('change', renderList);
+        toggleGroupBtn.addEventListener('click', () => {
+            groupByCategory = !groupByCategory;
+            if (groupByCategory) {
+                toggleGroupBtn.className = 'px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer shrink-0';
+                toggleGroupText.textContent = '已分組顯示';
+            } else {
+                toggleGroupBtn.className = 'px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer shrink-0';
+                toggleGroupText.textContent = '依分類分組';
+            }
+            renderList();
+        });
         clearSearchBtn.addEventListener('click', () => {
             searchInput.value = '';
             searchInput.focus();
@@ -972,8 +1225,7 @@
                 showToast('目前沒有資料可以匯出');
                 return;
             }
-
-            const headers = ['產品名稱', '數量', '保管人', '交接日期'];
+            const headers = ['產品名稱', '分類', '數量', '保管人', '交接日期'];
             const escapeCsvField = (field) => {
                 const str = String(field).replace(/"/g, '""');
                 return `"${str}"`;
@@ -981,6 +1233,7 @@
 
             const rows = items.map(item => [
                 escapeCsvField(item.name),
+                escapeCsvField(item.category || '其他'),
                 escapeCsvField(item.qty),
                 escapeCsvField(item.custodian),
                 escapeCsvField(item.date)
@@ -1003,6 +1256,83 @@
         });
 
         /**
+         * 取得今日日期字串 (YYYY-MM-DD)
+         */
+        function getTodayString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        /**
+         * HTML 特殊字元跳脫，防止 XSS
+         */
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        /**
+         * 從 localStorage 載入資料
+         */
+        function loadItems() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        items = parsed;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error('載入 localStorage 失敗:', err);
+            }
+            items = [];
+        }
+
+        /**
+         * 顯示右下角 Toast 提示訊息
+         */
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            if (toastTimer) {
+                clearTimeout(toastTimer);
+            }
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2600);
+        }
+
+        /**
+         * 開啟自訂確認視窗 Modal
+         */
+        function openConfirmModal(title, message, onConfirm) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            pendingConfirmAction = onConfirm;
+            confirmModal.classList.remove('hidden');
+        }
+
+        /**
+         * 關閉自訂確認視窗 Modal
+         */
+        function closeConfirmModal() {
+            confirmModal.classList.add('hidden');
+            pendingConfirmAction = null;
+        }
+
+        /**
          * Modal 按鈕與背景點擊事件
          */
         modalCancelBtn.addEventListener('click', closeConfirmModal);
@@ -1019,12 +1349,87 @@
         });
 
         /**
+         * 分類管理 Modal 事件
+         */
+        function openCategoryModal() {
+            renderCategoryManageList();
+            categoryModal.classList.remove('hidden');
+            newCategoryInput.focus();
+        }
+        function closeCategoryModal() {
+            categoryModal.classList.add('hidden');
+            newCategoryInput.value = '';
+        }
+        manageCategoriesBtn.addEventListener('click', openCategoryModal);
+        categoryModalCloseBtn.addEventListener('click', closeCategoryModal);
+        categoryModalDoneBtn.addEventListener('click', closeCategoryModal);
+        categoryModal.addEventListener('click', (e) => {
+            if (e.target === categoryModal) closeCategoryModal();
+        });
+
+        addCategoryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newCat = newCategoryInput.value.trim();
+            if (!newCat) {
+                showToast('請輸入分類名稱');
+                return;
+            }
+            if (categories.includes(newCat)) {
+                showToast(`分類「${newCat}」已經存在`);
+                return;
+            }
+            // 插入在「其他」之前
+            const otherIdx = categories.indexOf('其他');
+            if (otherIdx !== -1) {
+                categories.splice(otherIdx, 0, newCat);
+            } else {
+                categories.push(newCat);
+            }
+            saveCategories();
+            renderCategoryOptions();
+            renderCategoryManageList();
+            renderList();
+            productCategoryInput.value = newCat;
+            newCategoryInput.value = '';
+            showToast(`已新增分類「${newCat}」`);
+        });
+
+        categoryManageList.addEventListener('click', (e) => {
+            const btn = e.target.closest('.delete-cat-btn');
+            if (!btn) return;
+            const targetCat = btn.getAttribute('data-cat');
+            if (!targetCat || targetCat === '其他') return;
+
+            categories = categories.filter(c => c !== targetCat);
+            // 將既有使用該分類的項目移至「其他」
+            let movedCount = 0;
+            items.forEach(item => {
+                if ((item.category || '其他') === targetCat) {
+                    item.category = '其他';
+                    movedCount++;
+                }
+            });
+            saveCategories();
+            if (movedCount > 0) saveItems();
+            renderCategoryOptions();
+            renderCategoryManageList();
+            renderList();
+            showToast(movedCount > 0
+                ? `已刪除「${targetCat}」，並將 ${movedCount} 筆項目移至「其他」`
+                : `已刪除分類「${targetCat}」`
+            );
+        });
+
+        /**
          * 頁面初始化
          */
         window.addEventListener('DOMContentLoaded', async () => {
             // 預設將交接日期設為今天
             handoverDateInput.value = getTodayString();
+            loadCategories();
             loadItems();
+            syncCategoriesFromItems(items);
+            renderCategoryOptions();
             renderList();
 
             // 檢查瀏覽器是否支援 File System Access API
