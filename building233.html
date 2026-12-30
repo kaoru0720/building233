@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>產品交接清單管理系統</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Noto Sans TC 字型以提升繁體中文閱讀體驗 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+        /* 自訂捲軸樣式，讓表格在手機滑動時更美觀 */
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200">
+                    <!-- 盒子圖示 SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">產品交接清單</h1>
+                    <p class="text-xs text-slate-500">支援本機 JSON 自動同步、匯出匯入與瀏覽器自動暫存</p>
+                </div>
+            </div>
+
+            <!-- 統計數據徽章 -->
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-50 text-indigo-700 px-3.5 py-1.5 rounded-lg text-sm font-medium border border-indigo-100 flex items-center gap-1.5">
+                    <span>總筆數：</span>
+                    <span id="total-count" class="font-bold text-base">0</span>
+                </div>
+                <div class="bg-emerald-50 text-emerald-700 px-3.5 py-1.5 rounded-lg text-sm font-medium border border-emerald-100 flex items-center gap-1.5">
+                    <span>總數量：</span>
+                    <span id="total-qty" class="font-bold text-base">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full flex-grow space-y-6">
+
+        <!-- 區塊零：本機記錄檔同步狀態列 (File System Access API) -->
+        <section id="sync-status-bar" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+                <div id="sync-indicator-icon" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                    <!-- 狀態圖示由 JS 動態更新 -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                            <span id="sync-status-text">目前使用瀏覽器暫存</span>
+                        </span>
+                        <span id="sync-last-time" class="text-xs text-slate-400"></span>
+                    </div>
+                    <p id="sync-status-desc" class="text-xs text-slate-500 mt-1">
+                        基於瀏覽器安全限制，單一 HTML 無法未經授權直接寫入硬碟。可點擊右側按鈕連結同資料夾的 <code class="bg-slate-100 px-1 rounded text-slate-700">handover_data.json</code> 以啟用自動同步。
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap shrink-0">
+                <!-- 有記憶的檔案控制代碼時顯示「重新同步本機檔」按鈕 -->
+                <button id="reconnect-file-btn" type="button"
+                    class="hidden px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs sm:text-sm font-medium shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    重新同步本機檔
+                </button>
+                <!-- 連結新的本機記錄檔按鈕 -->
+                <button id="link-file-btn" type="button"
+                    class="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                    連結本機記錄檔 (.json)
+                </button>
+                <!-- 解除連結按鈕 -->
+                <button id="unlink-file-btn" type="button" title="解除本機檔案連結"
+                    class="hidden px-3 py-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer">
+                    解除連結
+                </button>
+            </div>
+        </section>
+
+        <!-- 區塊一：新增交接項目表單卡片 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <h2 class="text-base font-semibold text-slate-900 mb-4 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                新增交接項目
+            </h2>
+
+            <form id="handover-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+                <!-- 產品名稱 -->
+                <div class="lg:col-span-4">
+                    <label for="product-name" class="block text-sm font-medium text-slate-700 mb-1.5">
+                        產品名稱 <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" id="product-name" required placeholder="例如：MacBook Pro 14吋"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
+                </div>
+
+                <!-- 數量 -->
+                <div class="lg:col-span-2">
+                    <label for="product-qty" class="block text-sm font-medium text-slate-700 mb-1.5">
+                        數量 <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="number" id="product-qty" required min="1" value="1"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
+                </div>
+
+                <!-- 保管人 -->
+                <div class="lg:col-span-2">
+                    <label for="custodian" class="block text-sm font-medium text-slate-700 mb-1.5">
+                        保管人 <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" id="custodian" required placeholder="例如：王小明"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
+                </div>
+
+                <!-- 交接日期 -->
+                <div class="lg:col-span-2">
+                    <label for="handover-date" class="block text-sm font-medium text-slate-700 mb-1.5">
+                        交接日期 <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="date" id="handover-date" required
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition">
+                </div>
+
+                <!-- 新增按鈕 -->
+                <div class="lg:col-span-2 sm:col-span-2">
+                    <button type="submit"
+                        class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-medium text-sm rounded-xl shadow-sm shadow-indigo-200 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        新增項目
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 區塊二：搜尋列與交接清單卡片 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <!-- 工具列：搜尋與匯出/清空按鈕 -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                <!-- 搜尋輸入框 -->
+                <div class="relative flex-grow max-w-md">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <input type="text" id="search-input" placeholder="搜尋產品名稱或保管人..."
+                        class="w-full pl-10 pr-9 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                    <button id="clear-search-btn" type="button" title="清除搜尋"
+                        class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 功能按鈕群組 -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <!-- 隱藏的 JSON 匯入檔案選擇器 -->
+                    <input type="file" id="import-json-input" accept=".json,application/json" class="hidden">
+
+                    <button id="import-json-btn" type="button"
+                        class="flex-1 sm:flex-none px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        匯入 JSON
+                    </button>
+                    <button id="export-json-btn" type="button"
+                        class="flex-1 sm:flex-none px-3 py-2 bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                        </svg>
+                        匯出 JSON
+                    </button>
+                    <button id="export-csv-btn" type="button"
+                        class="flex-1 sm:flex-none px-3 py-2 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        匯出 CSV
+                    </button>
+                    <button id="clear-all-btn" type="button"
+                        class="flex-1 sm:flex-none px-3 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        清空全部
+                    </button>
+                </div>
+            </div>
+
+            <!-- 表格容器 (支援手機橫向滑動) -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <th class="py-3.5 px-5">產品名稱</th>
+                            <th class="py-3.5 px-4 text-center w-24">數量</th>
+                            <th class="py-3.5 px-4 w-36">保管人</th>
+                            <th class="py-3.5 px-4 w-36">交接日期</th>
+                            <th class="py-3.5 px-5 text-right w-24">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="handover-tbody" class="divide-y divide-slate-100 text-sm">
+                        <!-- 清單項目將透過 JavaScript 動態產生於此 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 空狀態提示 -->
+            <div id="empty-state" class="hidden py-14 px-4 text-center">
+                <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                    </svg>
+                </div>
+                <p id="empty-state-title" class="text-slate-600 font-medium">目前尚無交接項目</p>
+                <p id="empty-state-desc" class="text-slate-400 text-xs mt-1">請從上方表單新增您需要交接的產品</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- 自訂確認視窗 Modal (刪除/清空使用) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 transform transition-all">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <h3 id="modal-title" class="text-lg font-bold text-slate-900">確認操作</h3>
+            </div>
+            <p id="modal-message" class="text-sm text-slate-600 mb-5 leading-relaxed">
+                確定要執行此操作嗎？
+            </p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button id="modal-cancel-btn" type="button"
+                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition cursor-pointer">
+                    取消
+                </button>
+                <button id="modal-confirm-btn" type="button"
+                    class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-medium shadow-sm transition cursor-pointer">
+                    確定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂匯入選項 Modal (覆蓋 vs 合併) -->
+    <div id="import-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 transform transition-all">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">匯入 JSON 備份</h3>
+            </div>
+            <p id="import-modal-message" class="text-sm text-slate-600 mb-5 leading-relaxed">
+                已讀取備份檔案，請選擇您要如何匯入資料：
+            </p>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+                <button id="import-cancel-btn" type="button"
+                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition cursor-pointer">
+                    取消
+                </button>
+                <button id="import-merge-btn" type="button"
+                    class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-sm font-medium transition cursor-pointer">
+                    合併現有資料
+                </button>
+                <button id="import-overwrite-btn" type="button"
+                    class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium shadow-sm transition cursor-pointer">
+                    覆蓋目前資料
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右下角 Toast 提示訊息 -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+            <span id="toast-icon" class="text-emerald-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </span>
+            <span id="toast-message">操作成功</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 產品交接清單應用程式核心邏輯
+         */
+        const STORAGE_KEY = 'product_handover_list_v1';
+        const IDB_NAME = 'handover_fs_db';
+        const IDB_STORE = 'handles';
+        const IDB_KEY = 'handover_file_handle';
+
+        // DOM 元素參照
+        const form = document.getElementById('handover-form');
+        const productNameInput = document.getElementById('product-name');
+        const productQtyInput = document.getElementById('product-qty');
+        const custodianInput = document.getElementById('custodian');
+        const handoverDateInput = document.getElementById('handover-date');
+        const searchInput = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        const tbody = document.getElementById('handover-tbody');
+        const emptyState = document.getElementById('empty-state');
+        const emptyStateTitle = document.getElementById('empty-state-title');
+        const emptyStateDesc = document.getElementById('empty-state-desc');
+        const totalCountEl = document.getElementById('total-count');
+        const totalQtyEl = document.getElementById('total-qty');
+        const exportCsvBtn = document.getElementById('export-csv-btn');
+        const exportJsonBtn = document.getElementById('export-json-btn');
+        const importJsonBtn = document.getElementById('import-json-btn');
+        const importJsonInput = document.getElementById('import-json-input');
+        const clearAllBtn = document.getElementById('clear-all-btn');
+
+        // 本機同步狀態列 DOM
+        const syncIndicatorIcon = document.getElementById('sync-indicator-icon');
+        const syncStatusBadge = document.getElementById('sync-status-badge');
+        const syncStatusDot = document.getElementById('sync-status-dot');
+        const syncStatusText = document.getElementById('sync-status-text');
+        const syncStatusDesc = document.getElementById('sync-status-desc');
+        const syncLastTime = document.getElementById('sync-last-time');
+        const linkFileBtn = document.getElementById('link-file-btn');
+        const reconnectFileBtn = document.getElementById('reconnect-file-btn');
+        const unlinkFileBtn = document.getElementById('unlink-file-btn');
+
+        // 匯入 Modal DOM
+        const importModal = document.getElementById('import-modal');
+        const importModalMessage = document.getElementById('import-modal-message');
+        const importCancelBtn = document.getElementById('import-cancel-btn');
+        const importMergeBtn = document.getElementById('import-merge-btn');
+        const importOverwriteBtn = document.getElementById('import-overwrite-btn');
+
+        // Modal 元素參照
+        const confirmModal = document.getElementById('confirm-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCancelBtn = document.getElementById('modal-cancel-btn');
+        const modalConfirmBtn = document.getElementById('modal-confirm-btn');
+
+        // Toast 元素參照
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+        let toastTimer = null;
+
+        // 應用程式狀態
+        let items = [];
+        let pendingConfirmAction = null;
+        let pendingImportItems = null;
+        let fileHandle = null;
+        let isFileSynced = false;
+        const isFsSupported = typeof window.showSaveFilePicker === 'function';
+
+        /**
+         * IndexedDB 輔助函式：用來記住 FileSystemFileHandle
+         */
+        function openHandleDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) {
+                    reject(new Error('瀏覽器不支援 IndexedDB'));
+                    return;
+                }
+                const request = indexedDB.open(IDB_NAME, 1);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE);
+                    }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function saveHandleToDB(handle) {
+            try {
+                const db = await openHandleDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).put(handle, IDB_KEY);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch (err) {
+                console.warn('無法儲存檔案控制代碼:', err);
+            }
+        }
+
+        async function loadHandleFromDB() {
+            try {
+                const db = await openHandleDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (err) {
+                console.warn('無法讀取檔案控制代碼:', err);
+                return null;
+            }
+        }
+
+        async function clearHandleFromDB() {
+            try {
+                const db = await openHandleDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).delete(IDB_KEY);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch (err) {
+                console.warn('無法清除檔案控制代碼:', err);
+            }
+        }
+
+        /**
+         * 取得目前時間字串 HH:MM:SS
+         */
+        function getTimeString() {
+            const now = new Date();
+            return now.toTimeString().slice(0, 8);
+        }
+
+        /**
+         * 更新儲存狀態列 UI
+         */
+        function updateSyncUI(mode, message) {
+            // 重設按鈕顯示
+            reconnectFileBtn.classList.add('hidden');
+            unlinkFileBtn.classList.add('hidden');
+
+            if (mode === 'unsupported') {
+                syncIndicatorIcon.className = 'w-9 h-9 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center shrink-0';
+                syncStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600';
+                syncStatusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                syncStatusText.textContent = '目前使用瀏覽器暫存（不支援本機直連）';
+                syncStatusDesc.textContent = message || '此瀏覽器環境（如手機版或 Firefox）不支援 File System Access API，系統將自動使用瀏覽器 localStorage 存檔，您仍可手動匯出/匯入 JSON。';
+                linkFileBtn.classList.add('hidden');
+            } else if (mode === 'synced' && fileHandle) {
+                syncIndicatorIcon.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0';
+                syncStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                syncStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                syncStatusText.textContent = `已連結本機檔：${fileHandle.name}（已自動同步）`;
+                syncStatusDesc.textContent = '任何新增、刪除或匯入操作都會自動寫入此 JSON 檔案，無需手動存檔。';
+                unlinkFileBtn.classList.remove('hidden');
+                linkFileBtn.textContent = '更換記錄檔';
+                if (message) syncLastTime.textContent = `最後同步：${message}`;
+            } else if (mode === 'pending' && fileHandle) {
+                syncIndicatorIcon.className = 'w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0';
+                syncStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+                syncStatusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                syncStatusText.textContent = `偵測到上次連結的記錄檔：${fileHandle.name}`;
+                syncStatusDesc.textContent = '因瀏覽器重新整理後需重新授權，請點擊「重新同步本機檔」以恢復自動寫入。';
+                reconnectFileBtn.classList.remove('hidden');
+                unlinkFileBtn.classList.remove('hidden');
+                syncLastTime.textContent = '';
+            } else {
+                syncIndicatorIcon.className = 'w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0';
+                syncStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700';
+                syncStatusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                syncStatusText.textContent = '目前使用瀏覽器暫存';
+                syncStatusDesc.innerHTML = '基於瀏覽器安全限制，單一 HTML 無法未經授權直接寫入硬碟。可點擊右側按鈕連結同資料夾的 <code class="bg-slate-100 px-1 rounded text-slate-700">handover_data.json</code> 以啟用自動同步。';
+                linkFileBtn.classList.remove('hidden');
+                syncLastTime.textContent = '';
+            }
+        }
+
+        /**
+         * 將目前 items 寫入已連結的本機 JSON 檔案
+         */
+        async function writeToLocalFile() {
+            if (!fileHandle || !isFileSynced) return;
+            try {
+                const writable = await fileHandle.createWritable();
+                await writable.write(JSON.stringify(items, null, 2));
+                await writable.close();
+                updateSyncUI('synced', getTimeString());
+            } catch (err) {
+                console.error('寫入本機檔失敗:', err);
+                isFileSynced = false;
+                updateSyncUI('pending');
+                showToast('本機檔寫入失敗，請重新授權同步');
+            }
+        }
+
+        /**
+         * 從已連結的本機 JSON 檔案讀取資料
+         */
+        async function readFromLocalFile() {
+            if (!fileHandle) return;
+            try {
+                const file = await fileHandle.getFile();
+                const text = await file.text();
+                if (text.trim()) {
+                    const parsed = JSON.parse(text);
+                    if (Array.isArray(parsed)) {
+                        items = parsed;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                        renderList();
+                    }
+                } else {
+                    // 若是新建的空檔案，立即將目前畫面資料寫入
+                    await writeToLocalFile();
+                }
+            } catch (err) {
+                console.error('讀取本機檔失敗:', err);
+                showToast('讀取本機 JSON 失敗，格式可能不正確');
+            }
+        }
+
+        /**
+         * 檢查並請求 FileSystemFileHandle 讀寫權限
+         */
+        async function verifyPermission(handle, withWrite = true) {
+            const opts = withWrite ? { mode: 'readwrite' } : { mode: 'read' };
+            if ((await handle.queryPermission(opts)) === 'granted') {
+                return true;
+            }
+            if ((await handle.requestPermission(opts)) === 'granted') {
+                return true;
+            }
+            return false;
+        }
+
+        /**
+         * 儲存資料至 localStorage，並同步寫入已連結的本機 JSON 檔
+         */
+        function saveItems() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            } catch (error) {
+                console.error('儲存資料失敗:', error);
+                showToast('儲存失敗，請檢查瀏覽器空間');
+            }
+            if (isFileSynced && fileHandle) {
+                writeToLocalFile();
+            }
+        }
+
+        /**
+         * 連結本機記錄檔 (.json) 按鈕事件
+         */
+        linkFileBtn.addEventListener('click', async () => {
+            if (!isFsSupported) {
+                showToast('目前瀏覽器不支援本機檔案直連功能');
+                return;
+            }
+            try {
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: 'handover_data.json',
+                    types: [{
+                        description: 'JSON 記錄檔',
+                        accept: { 'application/json': ['.json'] }
+                    }]
+                });
+                fileHandle = handle;
+                await saveHandleToDB(fileHandle);
+                isFileSynced = true;
+                await writeToLocalFile();
+                showToast(`已成功連結並同步：${fileHandle.name}`);
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('連結檔案失敗:', err);
+                    showToast('連結檔案時發生錯誤');
+                }
+            }
+        });
+
+        /**
+         * 重新同步本機檔按鈕事件（重新取得權限並讀取最新資料）
+         */
+        reconnectFileBtn.addEventListener('click', async () => {
+            if (!fileHandle) return;
+            try {
+                const granted = await verifyPermission(fileHandle, true);
+                if (granted) {
+                    isFileSynced = true;
+                    await readFromLocalFile();
+                    updateSyncUI('synced', getTimeString());
+                    showToast(`已重新同步：${fileHandle.name}`);
+                } else {
+                    showToast('未取得檔案讀寫權限');
+                }
+            } catch (err) {
+                console.error('重新同步失敗:', err);
+                showToast('找不到原檔案或權限被拒絕');
+            }
+        });
+
+        /**
+         * 解除連結本機檔
+         */
+        unlinkFileBtn.addEventListener('click', async () => {
+            fileHandle = null;
+            isFileSynced = false;
+            await clearHandleFromDB();
+            updateSyncUI('local');
+            showToast('已解除本機檔案連結，改回瀏覽器暫存');
+        });
+
+        /**
+         * 匯出 JSON 備份（完整還原用）
+         */
+        exportJsonBtn.addEventListener('click', () => {
+            const jsonStr = JSON.stringify(items, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `handover_backup_${getTodayString()}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('JSON 備份檔已匯出');
+        });
+
+        /**
+         * 匯入 JSON 備份：觸發檔案選擇
+         */
+        importJsonBtn.addEventListener('click', () => {
+            importJsonInput.value = '';
+            importJsonInput.click();
+        });
+
+        importJsonInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const parsed = JSON.parse(event.target.result);
+                    if (!Array.isArray(parsed)) {
+                        throw new Error('JSON 根結構必須為陣列');
+                    }
+                    // 驗證並正規化每筆資料
+                    const validItems = parsed
+                        .filter(item => item && typeof item === 'object' && item.name)
+                        .map(item => ({
+                            id: item.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+                            name: String(item.name).trim(),
+                            qty: Math.max(1, parseInt(item.qty, 10) || 1),
+                            custodian: String(item.custodian || '未指定').trim(),
+                            date: String(item.date || getTodayString()).trim()
+                        }));
+
+                    if (validItems.length === 0) {
+                        showToast('檔案中沒有有效的交接項目');
+                        return;
+                    }
+
+                    pendingImportItems = validItems;
+                    importModalMessage.textContent = `已從「${file.name}」讀取到 ${validItems.length} 筆有效交接項目，請選擇匯入方式：`;
+                    importModal.classList.remove('hidden');
+                } catch (err) {
+                    console.error('解析匯入 JSON 失敗:', err);
+                    showToast('無法解析 JSON 檔案，請確認格式是否正確');
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        });
+
+        // 匯入 Modal 按鈕事件
+        function closeImportModal() {
+            importModal.classList.add('hidden');
+            pendingImportItems = null;
+        }
+        importCancelBtn.addEventListener('click', closeImportModal);
+        importModal.addEventListener('click', (e) => {
+            if (e.target === importModal) closeImportModal();
+        });
+
+        importOverwriteBtn.addEventListener('click', () => {
+            if (!pendingImportItems) return;
+            items = pendingImportItems;
+            saveItems();
+            renderList();
+            showToast(`已覆蓋並匯入 ${pendingImportItems.length} 筆資料`);
+            closeImportModal();
+        });
+
+        /**
+         * 取得今日日期字串 (YYYY-MM-DD)
+         */
+        function getTodayString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        /**
+         * HTML 字元跳脫，防止 XSS
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        /**
+         * 顯示 Toast 提示訊息
+         */
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        /**
+         * 開啟與關閉自訂確認視窗
+         */
+        function openConfirmModal(title, message, onConfirm) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            pendingConfirmAction = onConfirm;
+            confirmModal.classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            confirmModal.classList.add('hidden');
+            pendingConfirmAction = null;
+        }
+
+        /**
+         * 從 localStorage 載入資料
+         */
+        function loadItems() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        items = parsed;
+                    }
+                }
+            } catch (error) {
+                console.error('載入資料失敗:', error);
+                items = [];
+            }
+        }
+
+        /**
+         * 渲染交接清單表格與統計數據
+         */
+        function renderList() {
+            const keyword = searchInput.value.trim().toLowerCase();
+            if (keyword) {
+                clearSearchBtn.classList.remove('hidden');
+            } else {
+                clearSearchBtn.classList.add('hidden');
+            }
+
+            const filteredItems = items.filter(item =>
+                item.name.toLowerCase().includes(keyword) ||
+                item.custodian.toLowerCase().includes(keyword)
+            );
+
+            // 更新統計數據（顯示全部資料的總筆數與總數量）
+            totalCountEl.textContent = items.length;
+            const totalQty = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+            totalQtyEl.textContent = totalQty;
+
+            // 清空表格內容
+            tbody.innerHTML = '';
+
+            // 處理空狀態
+            if (filteredItems.length === 0) {
+                emptyState.classList.remove('hidden');
+                if (items.length === 0) {
+                    emptyStateTitle.textContent = '目前尚無交接項目';
+                    emptyStateDesc.textContent = '請從上方表單新增您需要交接的產品';
+                } else {
+                    emptyStateTitle.textContent = '找不到符合條件的項目';
+                    emptyStateDesc.textContent = `沒有包含「${searchInput.value.trim()}」的產品名稱或保管人`;
+                }
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // 產生每一列 HTML
+            const fragment = document.createDocumentFragment();
+            filteredItems.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition-colors group';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-5 font-medium text-slate-900">${escapeHtml(item.name)}</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                            ${escapeHtml(item.qty)}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-700">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">
+                                ${escapeHtml(item.custodian.charAt(0))}
+                            </span>
+                            ${escapeHtml(item.custodian)}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-500 font-mono text-xs sm:text-sm">${escapeHtml(item.date)}</td>
+                    <td class="py-3.5 px-5 text-right">
+                        <button type="button" data-id="${escapeHtml(item.id)}" class="delete-btn px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer inline-flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            刪除
+                        </button>
+                    </td>
+                `;
+                fragment.appendChild(tr);
+            });
+
+            tbody.appendChild(fragment);
+        }
+
+        /**
+         * 處理表單新增
+         */
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const name = productNameInput.value.trim();
+            const qty = parseInt(productQtyInput.value, 10);
+            const custodian = custodianInput.value.trim();
+            const date = handoverDateInput.value;
+
+            if (!name || !custodian || !date || isNaN(qty) || qty < 1) {
+                showToast('請完整填寫所有欄位，且數量需大於 0');
+                return;
+            }
+
+            const newItem = {
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                name,
+                qty,
+                custodian,
+                date
+            };
+
+            // 將最新新增的項目排在最上方
+            items.unshift(newItem);
+            saveItems();
+            renderList();
+
+            // 重設產品名稱與數量，保留保管人與日期方便連續輸入
+            productNameInput.value = '';
+            productQtyInput.value = '1';
+            productNameInput.focus();
+
+            showToast(`已新增「${name}」`);
+        });
+
+        /**
+         * 委派處理表格內的刪除按鈕
+         */
+        tbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('.delete-btn');
+            if (!btn) return;
+
+            const id = btn.getAttribute('data-id');
+            const targetItem = items.find(item => item.id === id);
+            if (!targetItem) return;
+
+            openConfirmModal(
+                '確認刪除項目',
+                `確定要刪除「${targetItem.name}」（數量：${targetItem.qty}）嗎？`,
+                () => {
+                    items = items.filter(item => item.id !== id);
+                    saveItems();
+                    renderList();
+                    showToast('已刪除該項目');
+                }
+            );
+        });
+
+        /**
+         * 搜尋與清除搜尋
+         */
+        searchInput.addEventListener('input', renderList);
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchInput.focus();
+            renderList();
+        });
+
+        /**
+         * 清空全部按鈕
+         */
+        clearAllBtn.addEventListener('click', () => {
+            if (items.length === 0) {
+                showToast('清單目前已經是空的');
+                return;
+            }
+
+            openConfirmModal(
+                '清空全部清單',
+                `確定要清空所有 ${items.length} 筆交接資料嗎？此動作無法復原。`,
+                () => {
+                    items = [];
+                    saveItems();
+                    searchInput.value = '';
+                    renderList();
+                    showToast('已清空所有交接項目');
+                }
+            );
+        });
+
+        /**
+         * 匯出 CSV 功能（含 UTF-8 BOM 確保 Excel 開啟繁體中文不亂碼）
+         */
+        exportCsvBtn.addEventListener('click', () => {
+            if (items.length === 0) {
+                showToast('目前沒有資料可以匯出');
+                return;
+            }
+
+            const headers = ['產品名稱', '數量', '保管人', '交接日期'];
+            const escapeCsvField = (field) => {
+                const str = String(field).replace(/"/g, '""');
+                return `"${str}"`;
+            };
+
+            const rows = items.map(item => [
+                escapeCsvField(item.name),
+                escapeCsvField(item.qty),
+                escapeCsvField(item.custodian),
+                escapeCsvField(item.date)
+            ].join(','));
+
+            // 加入 \uFEFF (BOM) 讓 Microsoft Excel 正確辨識 UTF-8 編碼
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `產品交接清單_${getTodayString()}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('CSV 檔案匯出成功');
+        });
+
+        /**
+         * Modal 按鈕與背景點擊事件
+         */
+        modalCancelBtn.addEventListener('click', closeConfirmModal);
+        modalConfirmBtn.addEventListener('click', () => {
+            if (typeof pendingConfirmAction === 'function') {
+                pendingConfirmAction();
+            }
+            closeConfirmModal();
+        });
+        confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) {
+                closeConfirmModal();
+            }
+        });
+
+        /**
+         * 頁面初始化
+         */
+        window.addEventListener('DOMContentLoaded', async () => {
+            // 預設將交接日期設為今天
+            handoverDateInput.value = getTodayString();
+            loadItems();
+            renderList();
+
+            // 檢查瀏覽器是否支援 File System Access API
+            if (!isFsSupported) {
+                updateSyncUI('unsupported');
+                return;
+            }
+
+            // 嘗試從 IndexedDB 還原上次連結的檔案控制代碼
+            const savedHandle = await loadHandleFromDB();
+            if (savedHandle) {
+                fileHandle = savedHandle;
+                const perm = await fileHandle.queryPermission({ mode: 'readwrite' });
+                if (perm === 'granted') {
+                    isFileSynced = true;
+                    await readFromLocalFile();
+                    updateSyncUI('synced', getTimeString());
+                } else {
+                    updateSyncUI('pending');
+                }
+            } else {
+                updateSyncUI('local');
+            }
+        });
+    </script>
+</body>
+</html>
